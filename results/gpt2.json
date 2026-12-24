@@ -1,0 +1,20 @@
+{
+  "device": "cuda",
+  "prompt_tokens": [
+    1,
+    5,
+    27,
+    281
+  ],
+  "largest_logit": 329.60986328125,
+  "max_diff_float32": 0.002498626708984375,
+  "max_diff_float16": 5.125,
+  "max_diff_mine_float16_vs_mine_float32": 6.7952423095703125,
+  "same_top_token_float32": 1.0,
+  "same_top_token_float16": 1.0,
+  "cached_equals_uncached": true,
+  "generation_equals_hf": true,
+  "sample": "The capital of France is the capital of the French Republic, and the capital of the French Republic is the capital of the French",
+  "planted_bug_max_diff": 0.7756080627441406,
+  "planted_bug_first_stage": "block 5 mlp"
+}
