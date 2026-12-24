@@ -1,4 +1,4 @@
-"""TODOs 3-5. The cache must change the speed and nothing else.
+"""The cache must change the speed and nothing else.
 
 Logit tolerance: 1e-5 absolute, in float32 on the CPU.
 """

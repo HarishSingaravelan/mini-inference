@@ -1,4 +1,4 @@
-"""The decoder. Everything is given except one line in Decoder.forward (TODO 4)."""
+"""The decoder: embeddings, a stack of blocks, and a projection to the vocabulary."""
 
 import torch
 from torch import nn
@@ -54,9 +54,8 @@ class Decoder(nn.Module):
     def forward(self, idx: torch.Tensor, cache: KVCache | None = None) -> torch.Tensor:
         """idx is (B, T) token ids. Returns logits (B, T, vocab_size)."""
         T = idx.shape[1]
-        # TODO 4: with a cache, idx holds only the new tokens. Which position does
-        # the first of them really have? Zero is right only without a cache.
-        start = 0
+        # With a cache, idx holds only the new tokens, so they start after the past.
+        start = cache.length if cache is not None else 0
         if start + T > self.cfg.max_len:
             raise ValueError(f"{start + T} tokens exceeds max_len={self.cfg.max_len}")
         pos = torch.arange(start, start + T, device=idx.device)

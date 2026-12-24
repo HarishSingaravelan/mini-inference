@@ -1,4 +1,4 @@
-"""TODO 1. No cache involved."""
+"""Attention on its own, with no cache."""
 
 import torch
 from torch import nn

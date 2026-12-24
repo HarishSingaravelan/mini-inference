@@ -1,4 +1,4 @@
-"""The KV cache. YOU WRITE LayerCache.update() (TODO 2)."""
+"""The KV cache."""
 
 import torch
 
@@ -24,7 +24,14 @@ class LayerCache:
         Return ALL valid keys and values so far: (B, n_head, length, head_dim).
         Raise ValueError if the new tokens do not fit.
         """
-        raise NotImplementedError("TODO 2: LayerCache.update")
+        end = self.length + k.shape[2]
+        if end > self.k.shape[2]:
+            raise ValueError(f"cache holds {self.k.shape[2]} tokens, got {end}")
+        self.k[:, :, self.length : end] = k
+        self.v[:, :, self.length : end] = v
+        self.length = end
+        # Only the filled part: empty slots would still get a share of the softmax.
+        return self.k[:, :, :end], self.v[:, :, :end]
 
 
 class KVCache:

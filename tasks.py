@@ -11,6 +11,7 @@ TASKS = {
     "lint": [PY, "-m", "ruff", "check", "."],
     "train": [PY, "-m", "mini_inference.train"],
     "bench": [PY, "-m", "mini_inference.bench"],
+    "gpt2": [PY, "-m", "mini_inference.compare_gpt2"],
 }
 
 if __name__ == "__main__":

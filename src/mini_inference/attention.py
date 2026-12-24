@@ -1,4 +1,4 @@
-"""Multi-head masked self-attention. YOU WRITE forward() (TODO 1, then TODO 3)."""
+"""Multi-head masked self-attention, with an optional KV cache."""
 
 import torch
 from torch import nn
@@ -19,8 +19,23 @@ class MultiHeadAttention(nn.Module):
     def forward(self, x: torch.Tensor, cache: LayerCache | None = None) -> torch.Tensor:
         """x is (B, T, d_model). Returns the same shape.
 
-        TODO 1: write this ignoring `cache`. test_attention.py should then pass.
-        TODO 3: use `cache`. T is then only the NEW tokens, but they must attend
-                to every past token too. See HINTS.md.
+        With a cache, x holds only the T new tokens. They still attend to all P
+        past tokens, whose keys and values come from the cache.
         """
-        raise NotImplementedError("TODO 1: multi-head attention")
+        B, T, C = x.shape
+        # (B, T, C) -> (B, heads, T, head_dim) for each of Q, K and V.
+        q, k, v = (
+            t.view(B, T, self.n_head, self.head_dim).transpose(1, 2)
+            for t in self.qkv(x).chunk(3, dim=-1)
+        )
+
+        past = 0
+        if cache is not None:
+            past = cache.length  # read this before update() moves it
+            k, v = cache.update(k, v)  # now P + T keys and values
+
+        scores = q @ k.transpose(-2, -1) / self.head_dim**0.5  # (B, heads, T, P + T)
+        # New token i sits at position P + i, so it may see columns 0 .. P + i.
+        hidden = torch.ones(T, past + T, dtype=torch.bool, device=x.device).triu(past + 1)
+        weights = scores.masked_fill(hidden, float("-inf")).softmax(dim=-1)
+        return self.out((weights @ v).transpose(1, 2).reshape(B, T, C))

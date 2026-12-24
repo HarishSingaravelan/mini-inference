@@ -1,4 +1,4 @@
-"""TODO 2. The cache on its own, with no model."""
+"""The cache on its own, with no model."""
 
 import pytest
 import torch

@@ -1,4 +1,4 @@
-"""Short training run. Needs TODO 1 (attention) only.
+"""Short training run on Tiny Shakespeare.
 
 python tasks.py train
 """

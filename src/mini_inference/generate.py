@@ -1,7 +1,8 @@
-"""Greedy generation, without and with a KV cache. YOU WRITE generate_cached() (TODO 5)."""
+"""Greedy generation, without and with a KV cache."""
 
 import torch
 
+from .cache import KVCache
 from .model import Decoder
 
 
@@ -28,9 +29,14 @@ def generate(model: Decoder, prompt: torch.Tensor, n_new: int) -> torch.Tensor:
 
 @torch.inference_mode()
 def generate_cached(model: Decoder, prompt: torch.Tensor, n_new: int) -> torch.Tensor:
-    """Same output as generate(), in two phases: prefill, then decode.
-
-    TODO 5. See HINTS.md.
-    """
+    """Same output as generate(), in two phases: prefill, then decode."""
     _check(model, prompt, n_new)
-    raise NotImplementedError("TODO 5: generate_cached")
+    cache = KVCache(model.cfg, prompt.shape[0], prompt.device, model.tok_emb.weight.dtype)
+    # Prefill: the whole prompt at once. Its last row predicts the first new token.
+    next_id = model(prompt, cache)[:, -1].argmax(-1, keepdim=True)
+    out = [prompt, next_id]
+    # Decode: one token at a time. Prefill already produced one, hence n_new - 1.
+    for _ in range(n_new - 1):
+        next_id = model(next_id, cache)[:, -1].argmax(-1, keepdim=True)
+        out.append(next_id)
+    return torch.cat(out, dim=1)

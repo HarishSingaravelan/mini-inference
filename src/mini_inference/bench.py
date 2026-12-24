@@ -1,4 +1,4 @@
-"""Time generate() against generate_cached(). Needs every TODO and a checkpoint.
+"""Time generate() against generate_cached(). Needs a checkpoint from train.
 
 python tasks.py bench
 """
@@ -10,6 +10,7 @@ import statistics
 import time
 from pathlib import Path
 
+import psutil
 import torch
 
 from .cache import KVCache
@@ -39,8 +40,15 @@ def main() -> None:
     p.add_argument("--batch", type=int, default=1)
     p.add_argument("--prompt-len", type=int, default=32)
     p.add_argument("--lengths", type=int, nargs="+", default=[32, 128, 256])
-    p.add_argument("--trials", type=int, default=3)
+    p.add_argument("--trials", type=int, default=7)
+    p.add_argument("--cpus", help="pin to logical CPUs first-last, for example 0-11")
     a = p.parse_args()
+    if a.cpus:
+        # On a hybrid CPU, Windows may move us to slow efficiency cores, which
+        # doubled the time per token here, even on the GPU.
+        first, last = map(int, a.cpus.split("-"))
+        psutil.Process().cpu_affinity(list(range(first, last + 1)))
+        torch.set_num_threads((last - first + 1) // 2)  # one per physical core
 
     model, tok = load_checkpoint(a.device)
     prompt = tok.encode(load_text()[: a.prompt_len])[None].repeat(a.batch, 1).to(a.device)
@@ -86,7 +94,8 @@ def main() -> None:
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({
         "device": gpu or platform.processor(), "torch": torch.__version__,
-        "dtype": "float32", "batch": a.batch, "trials": a.trials, "prompt_len": a.prompt_len,
+        "dtype": "float32", "batch": a.batch, "cpus": a.cpus, "trials": a.trials,
+        "prompt_len": a.prompt_len,
         "tokens_per_second": rows,
         "long_prompt_len": P, "first_token_ms": summary(first), "per_token_ms": summary(per_token),
         "cache_bytes": cache_bytes,
